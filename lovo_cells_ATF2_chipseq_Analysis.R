@@ -650,19 +650,19 @@ ggsave("Main_Figure_All_Significant_GOs.pdf", p_cur, width = 10.5, height = 6, d
 
 # ------------------------------------------------------------------------------
 # Additional Useless Plots
-# --- CC terms: from the ribosomal-filtered run ---------------------------
+# ------------------------------------------------------------------------------
+# CC terms: from the ribosomal-filtered run
 cc <- as.data.frame(ego_noRP) %>%
   filter(ID %in% go_ids) %>%
   transmute(Description, ONTOLOGY = "CC", FE = FoldEnrichment, p.adjust, Count)
 
-# --- BP terms: from the all-GO run (eg) ----------------------------------
 bp_ids <- c("GO:0030036", "GO:0008360", "GO:0031032", "GO:0016477",
             "GO:0007155", "GO:0007229", "GO:0030198")
 
 bp <- eg %>%
   filter(ONTOLOGY == "BP", ID %in% bp_ids) %>%
   transmute(Description, ONTOLOGY, FE = FoldEnrichment, p.adjust, Count)
-############
+
 plot_df <- bind_rows(cc, bp) %>%
   mutate(
     label = paste0(tools::toTitleCase(Description), " (", ONTOLOGY, ")"),
@@ -672,24 +672,27 @@ plot_df <- bind_rows(cc, bp) %>%
                    formatC(p.adjust, format = "f", digits = 3)),
     plab  = paste0("adj. p = ", plab)
   ) %>%
-  arrange(p.adjust) %>%                                  # most significant first
-  mutate(label = factor(label, levels = rev(unique(label))))  # ...and on top
+  arrange(p.adjust) %>%
+  mutate(label = factor(label, levels = rev(unique(label))))
 
 cols <- c("adj. p < 0.05" = "#2F6DB5", "not significant" = "#BDBDBD")
 
 p <- ggplot(plot_df, aes(x = FE, y = label, fill = sig)) +
   geom_col(width = 0.7) +
-  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey30", linewidth = 0.5) +
-  geom_text(aes(label = plab), hjust = -0.08, size = 3.4, colour = "grey25") +
+  geom_vline(xintercept = 1, linetype = "dashed", 
+             colour = "grey30", linewidth = 0.5) +
+  geom_text(aes(label = plab), hjust = -0.08, 
+            size = 3.4, colour = "grey25") +
   scale_fill_manual(values = cols, name = NULL) +
   scale_x_continuous(limits = c(0, 2.9), breaks = seq(0, 2.5, 0.5),
                      expand = expansion(mult = c(0, 0))) +
-  labs(x = "Fold enrichment vs. genome (dashed line = no enrichment)", y = NULL) +
+  labs(x = "Fold Enrichment vs. Genome", y = NULL) +
   theme_minimal(base_size = 12) +
   theme(
     axis.text.y        = element_text(face = "bold", size = 12, colour = "black"),
     axis.text.x        = element_text(size = 11, colour = "grey20"),
-    axis.title.x       = element_text(size = 12, face = "bold", margin = margin(t = 8)),
+    axis.title.x       = element_text(size = 12, 
+                                      face = "bold", margin = margin(t = 8)),
     panel.grid.major.y = element_blank(),
     panel.grid.minor   = element_blank(),
     panel.grid.major.x = element_line(colour = "grey90", linewidth = 0.4),
@@ -700,6 +703,7 @@ p <- ggplot(plot_df, aes(x = FE, y = label, fill = sig)) +
 
 p
 ggsave("Figure1_ATF2_GO_enrichment.pdf", p, width = 9, height = 6, device = cairo_pdf)
+
 
 # More complete table
 cc <- as.data.frame(ego_noRP_ALL) %>%
@@ -719,8 +723,8 @@ plot_df <- bind_rows(cc, bp) %>%
                    formatC(p.adjust, format = "f", digits = 3)),
     plab  = paste0("adj. p = ", plab)
   ) %>%
-  arrange(p.adjust) %>%                                  # most significant first
-  mutate(label = factor(label, levels = rev(unique(label))))  # ...and on top
+  arrange(p.adjust) %>%
+  mutate(label = factor(label, levels = rev(unique(label))))
 
 cols <- c("adj. p < 0.05" = "#2F6DB5", "not significant" = "#BDBDBD")
 
@@ -746,13 +750,11 @@ p <- ggplot(plot_df, aes(x = FE, y = label, fill = sig)) +
   )
 
 p
-ggsave("Figure2_ATF2_GO_enrichment.pdf", p, width = 10, height = 7, device = cairo_pdf)
+ggsave("Figure2_ATF2_GO_enrichment.pdf", p, width = 10, height = 8, device = cairo_pdf)
 
-
-##################################
-library(ggplot2)
-library(dplyr)
-
+# ------------------------------------------------------------------------------
+# KEGG Enrichment
+# ------------------------------------------------------------------------------
 ratio <- function(x) sapply(strsplit(x, "/"), \(v) as.numeric(v[1]) / as.numeric(v[2]))
 
 kegg_df <- keg_enrichment %>%
@@ -781,7 +783,7 @@ p_kegg <- ggplot(kegg_df, aes(x = FE, y = label, fill = sig)) +
   scale_fill_manual(values = cols, name = NULL) +
   scale_x_continuous(limits = c(0, 3.4), breaks = seq(0, 2.5, 0.5),
                      expand = expansion(mult = c(0, 0))) +
-  labs(x = "Fold enrichment within adhesion pathways (dashed line = no enrichment)", y = NULL) +
+  labs(x = "Fold enrichment within adhesion pathways", y = NULL) +
   theme_minimal(base_size = 12) +
   theme(
     axis.text.y          = element_text(face = "bold", size = 12, colour = "black"),
@@ -798,3 +800,4 @@ p_kegg <- ggplot(kegg_df, aes(x = FE, y = label, fill = sig)) +
 p_kegg
 ggsave("Figure2_ATF2_KEGG_enrichment.pdf", p_kegg, width = 9, height = 4.2, device = cairo_pdf)
 
+# EOF
