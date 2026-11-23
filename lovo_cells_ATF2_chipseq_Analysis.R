@@ -278,9 +278,14 @@ genes_noRP <- genes_strict[!grepl("^RP[LS]\\d|^RPLP", sym)]
 usym <- mapIds(org.Hs.eg.db, universe, "SYMBOL", "ENTREZID")
 universe_noRP <- universe[!grepl("^RP[LS]\\d|^RPLP", usym)]
 
-ego_noRP <- enrichGO(genes_noRP, OrgDb = org.Hs.eg.db, universe = universe_noRP,
-                     ont = "CC", pvalueCutoff = 1, qvalueCutoff = 1,
-                     minGSSize = 10, maxGSSize = 5000)
+ego_noRP <- enrichGO(genes_noRP, 
+                     OrgDb = org.Hs.eg.db, 
+                     universe = universe_noRP,
+                     ont = "CC", 
+                     pvalueCutoff = 1, 
+                     qvalueCutoff = 1,
+                     minGSSize = 10, 
+                     maxGSSize = 5000)
 
 # Focal Adhesion is still kept (good sign)
 as.data.frame(ego_noRP) %>% filter(ID %in% go_ids)
@@ -367,8 +372,8 @@ ego_simple %>% filter(ID %in% go_ids_v2) %>% arrange(p.adjust)
 
 # Lets change a bit the search terms: This is awesome
 ego_simple %>%
-  filter(grepl("junction|cadherin|adhesion|\\bactin\\b|cortical|lamellipod", 
-               Description, ignore.case = TRUE)) %>%
+  filter(grepl("junction|cadherin|adhesion|\\bactin\\b|cortical|lamellipod|leading edge",
+        Description, ignore.case = TRUE)) %>%
   dplyr::select(ONTOLOGY, ID, Description, FoldEnrichment, p.adjust) %>% 
   dplyr::arrange(p.adjust)
 
@@ -417,7 +422,7 @@ do.call(rbind, lapply(c("GO:0005925", "GO:0051015", "GO:0030027", "GO:0008064",
 
 
 final_ids <- ego_simple %>%
-  filter(grepl("junction|cadherin|adhesion|\\bactin\\b|cortical|lamellipod", 
+  filter(grepl("junction|cadherin|adhesion|\\bactin\\b|cortical|lamellipod|leading edge", 
                Description, ignore.case = TRUE)) %>%
   dplyr::select(ONTOLOGY, ID, Description, FoldEnrichment, p.adjust) %>% 
   dplyr::arrange(p.adjust) %>%
@@ -562,7 +567,7 @@ p_cur <- ggplot(plot_cur, aes(x = FE, y = label, fill = annotation, group = anno
   )
 
 p_cur
-ggsave("FigureS_curated_evidence_checkv3.pdf", p_cur, width = 11, height = 6, device = cairo_pdf)
+ggsave("FigureS_curated_evidence_checkv.pdf", p_cur, width = 11, height = 6, device = cairo_pdf)
 
 # ------------------------------------------------------------------------------
 # Plot part 2: All significants
@@ -649,7 +654,18 @@ p_cur <- ggplot(plot_cur, aes(x = FE, y = label, fill = annotation, group = anno
   )
 
 p_cur
-ggsave("Main_Figure_All_Significant_GOs.pdf", p_cur, width = 10.5, height = 6, device = cairo_pdf)
+ggsave("Main_Figure_All_Significant_GOs.pdf", p_cur, width = 10.5, 
+       height = 6, device = cairo_pdf)
+
+ggsave("Main_Figure_All_Significant_GOs3.tiff", p_cur,
+       width = 7.5, height = 4.3, units = "in",
+       dpi = 600, device = "tiff", compression = "lzw", 
+       bg = "white", scale = 1.4)
+
+ggsave("Main_Figure_All_Significant_GOs3.tiff", p_cur,
+       width = 7.5, height = 4.3, units = "in",
+       dpi = 600, device = ragg::agg_tiff, compression = "lzw", 
+       bg = "white", scale = 1.4)
 
 # ------------------------------------------------------------------------------
 # Additional Useless Plots
