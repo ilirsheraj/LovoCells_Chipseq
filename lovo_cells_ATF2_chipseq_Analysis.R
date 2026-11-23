@@ -199,7 +199,7 @@ keg_enrichment_all <- as.data.frame(enricher(genes_all,
                                              qvalueCutoff = 1))
 
 keg_enrichment_all <- keg_enrichment_all[, c("ID","GeneRatio","BgRatio","pvalue","p.adjust")]
-write.csv(keg_enrichment, file = "keg_pathway_enrichment_all_genes.csv")
+write.csv(keg_enrichment_all, file = "keg_pathway_enrichment_all_genes.csv")
 
 # Do a general GO enrichment to see where everything stands
 ego_all <- enrichGO(genes_strict, 
@@ -402,10 +402,13 @@ curated_test <- function(go_id, genes, universe) {
                               columns = c("ENTREZID", "EVIDENCEALL"))
   
   cur <- intersect(unique(ev$ENTREZID[!ev$EVIDENCEALL %in% c("HDA", "HTP", "IEA")]), universe)
-  k <- sum(genes %in% cur); K <- length(cur); N <- length(universe); n <- length(genes)
-  data.frame(ID = go_id, curated_set = K, bound = k,
+  k <- sum(genes %in% cur)
+  K <- length(cur)
+  N <- length(universe)
+  n <- length(genes)
+  data.frame(ID = go_id, set_size = K, bound = k,
              FE = (k / n) / (K / N),
-             p = phyper(k - 1, K, N - K, n, lower.tail = FALSE))
+             pvalue = phyper(k - 1, K, N - K, n, lower.tail = FALSE))
 }
 
 do.call(rbind, lapply(c("GO:0005925", "GO:0051015", "GO:0030027", "GO:0008064",
@@ -750,7 +753,7 @@ p <- ggplot(plot_df, aes(x = FE, y = label, fill = sig)) +
   )
 
 p
-ggsave("Figure2_ATF2_GO_enrichment.pdf", p, width = 10, height = 8, device = cairo_pdf)
+ggsave("Figure2_ATF2_GO_enrichment.pdf", p, width = 10, height = 10, device = cairo_pdf)
 
 # ------------------------------------------------------------------------------
 # KEGG Enrichment
