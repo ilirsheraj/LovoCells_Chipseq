@@ -58,14 +58,14 @@ Place both input files in the working directory and run the two following script
 
 This is the script that gives the final tables and figure
 
-```{r}
+```r
 Lovo_Cells_ATF2_Final_Analysis.R
 ```
 
 This script shows the entire thought and iterative process, including exploration and trials to come up with meaningful results
 
-```{r}
-lovo_cells_ATF2_chipseq_Analysis.R"
+```r
+lovo_cells_ATF2_chipseq_Exploratory_Analysis.R
 ```
 
 ## Pipeline
