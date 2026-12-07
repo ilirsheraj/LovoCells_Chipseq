@@ -300,4 +300,5 @@ ggsave("Main_Figure_All_Significant_GOs_alt.tiff",
        scale = 1.4,
        path = out_dir)
 
+writeLines(capture.output(sessionInfo()), file.path(out_dir, "session_info.txt"))
 # EOF
