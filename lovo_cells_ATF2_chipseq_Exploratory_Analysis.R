@@ -819,6 +819,5 @@ p_kegg <- ggplot(kegg_df, aes(x = FE, y = label, fill = sig)) +
 p_kegg
 ggsave("Figure2_ATF2_KEGG_enrichment.pdf", p_kegg, width = 9, height = 4.2, device = cairo_pdf)
 
-writeLines(capture.output(sessionInfo()), "sessionInfo.txt")
 
 # EOF
