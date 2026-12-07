@@ -100,6 +100,21 @@ genes_noRP <- genes_strict[!grepl("^RP[LS]\\d|^RPLP", sym)]
 usym <- mapIds(org.Hs.eg.db, universe, "SYMBOL", "ENTREZID")
 universe_noRP <- universe[!grepl("^RP[LS]\\d|^RPLP", usym)]
 
+# Now lets do an unbiased Enrichment for all the terms after ribosomal protein removal
+ego_noRP_ALL <- enrichGO(genes_noRP, 
+                         OrgDb = org.Hs.eg.db, 
+                         universe = universe_noRP,
+                         ont = "ALL", 
+                         pvalueCutoff = 1, 
+                         qvalueCutoff = 1,
+                         minGSSize = 10, 
+                         maxGSSize = 5000)
+
+# Save it
+write.csv(ego_noRP_ALL, file = "go_terms_after_removing_ribosomal_proteins.csv")
+
+as.data.frame(ego_noRP_ALL) %>% filter(ID %in% go_ids_v2) %>% arrange(p.adjust)
+
 # Many of these terms have the same genes, so lets simplify them and keep 
 # only terms that pass the p_adjust < 0.05 filter
 # Write a function for simplification for each ontology separately
@@ -141,22 +156,9 @@ ego_simple %>%
   dplyr::select(ONTOLOGY, Description, GeneRatio, FoldEnrichment, p.adjust) %>%
   group_by(ONTOLOGY) %>% slice_head(n = 15)
 
-write.csv(ego_simple, file = "simplified_go_terms_after_removing_ribosomal_proteins.csv")
+write.csv(ego_simple, file.path(out_dir, "simplified_go_terms_after_removing_ribosomal_proteins.csv"))
 
-ego_simple %>%
-  filter(grepl("adhesion|junction|actin|lamellipod|cytoskelet", 
-               Description, ignore.case = TRUE)) %>%
-  dplyr::select(ONTOLOGY, Description, FoldEnrichment, p.adjust) %>%
-  dplyr::arrange(p.adjust)
-# Not clean
-
-# its position in the simplified list
-which(ego_simple$Description == "focal adhesion")
-
-# All are significant
-ego_simple %>% filter(ID %in% go_ids_v2) %>% arrange(p.adjust)
-
-# Lets change a bit the search terms: This is awesome
+# Use search terms for GOs of interest
 ego_simple %>%
   filter(grepl("junction|cadherin|adhesion|\\bactin\\b|cortical|lamellipod|leading edge",
                Description, ignore.case = TRUE)) %>%
@@ -164,27 +166,14 @@ ego_simple %>%
   dplyr::arrange(p.adjust)
 
 # More on cadherin: Remove proteins not based on evidence and see the ratio
+# This has been published in literature and i know from experience too. All we 
+# want it to keep proteins based on experimental evidence
 cad <- ego_simple %>% filter(ID == "GO:0045296")
 cad_genes <- strsplit(cad$geneID, "/")[[1]]
 mapIds(org.Hs.eg.db, cad_genes, "SYMBOL", "ENTREZID") |> sort()
+# Lots of Translation factors and chaperones
 
-# Re-test using only low-throughput and curated evidence: drop HDA, HTP, IEA
-ev <- AnnotationDbi::select(org.Hs.eg.db, 
-                            keys = "GO:0045296", 
-                            keytype = "GOALL",
-                            columns = c("ENTREZID", "EVIDENCEALL"))
-
-curated <- unique(ev$ENTREZID[!ev$EVIDENCEALL %in% c("HDA", "HTP", "IEA")])
-length(unique(ev$ENTREZID))
-length(curated)
-
-phyper(sum(genes_noRP %in% curated) - 1, sum(universe_noRP %in% curated),
-       length(universe_noRP) - sum(universe_noRP %in% curated),
-       length(genes_noRP), lower.tail = FALSE)
-
-sum(genes_noRP %in% curated) / length(genes_noRP) /
-  (sum(universe_noRP %in% curated) / length(universe_noRP))
-
+# Lets keep only experimental evidence
 # Define a function to select genes from curated lists
 curated_test <- function(go_id, genes, universe) {
   ev <- AnnotationDbi::select(org.Hs.eg.db, 
@@ -202,11 +191,6 @@ curated_test <- function(go_id, genes, universe) {
              pvalue = phyper(k - 1, K, N - K, n, lower.tail = FALSE))
 }
 
-do.call(rbind, lapply(c("GO:0005925", "GO:0051015", "GO:0030027", "GO:0008064",
-                        "GO:0097581", "GO:0045296"),
-                      curated_test, genes = genes_noRP, universe = universe_noRP))
-
-
 final_ids <- ego_simple %>%
   filter(grepl("junction|cadherin|adhesion|\\bactin\\b|cortical|lamellipod|leading edge", 
                Description, ignore.case = TRUE)) %>%
@@ -215,148 +199,8 @@ final_ids <- ego_simple %>%
   dplyr::select(ID) %>%
   pull(ID)
 
-# Option 1: Keep one lamellipodium as reference and ignore the rest
-test_ids <- c("GO:0005925", "GO:0051015", "GO:0030027",
-              "GO:0008064", "GO:0097581", "GO:0045296")
-
-curated <- bind_rows(lapply(test_ids, 
-                            curated_test,
-                            genes = genes_noRP, 
-                            universe = universe_noRP)) %>%
-  mutate(p.adjust = p.adjust(pvalue, method = "BH"), 
-         annotation = "Curated evidence only")
-
-full <- as.data.frame(ego_noRP_ALL) %>%
-  filter(ID %in% test_ids) %>%
-  transmute(ID,
-            bound    = Count,
-            set_size = as.numeric(sub("/.*", "", BgRatio)),
-            FE       = FoldEnrichment,
-            pvalue, p.adjust,
-            annotation = "All annotations")
-
-curated_df <- bind_rows(full, curated) %>%
-  left_join(as.data.frame(ego_noRP_ALL) %>% 
-              dplyr::select(ID, Description, ONTOLOGY), by = "ID") %>%
-  dplyr::select(annotation, ONTOLOGY, ID, Description, 
-                bound, set_size, FE, pvalue, p.adjust) %>%
-  arrange(ID, annotation)
-
-write.csv(curated_df, "curated_evidence_check.csv", row.names = FALSE)
-
 # ------------------------------------------------------------------------------
-# Plotting for List 1
-# ------------------------------------------------------------------------------
-plot_cur <- curated_df %>%
-  mutate(
-    label = paste0(tools::toTitleCase(Description), " (", ONTOLOGY, ")"),
-    sig   = ifelse(p.adjust < 0.05, "adj. p < 0.05", "not significant"),
-    plab  = paste0("adj. p = ",
-                   ifelse(p.adjust < 0.001, formatC(p.adjust, format = "e", digits = 1),
-                          formatC(p.adjust, format = "f", digits = 3)),
-                   "  (", bound, "/", set_size, ")"),
-    annotation = factor(annotation, levels = c("All annotations", "Curated evidence only"))
-  )
-
-# term order: most significant (all annotations) on top
-lev <- plot_cur %>%
-  filter(annotation == "Curated evidence only") %>%
-  arrange(p.adjust, desc(FE)) %>%     # FE breaks any ties
-  pull(label)
-plot_cur$label <- factor(plot_cur$label, levels = rev(lev))
-
-cols <- c("adj. p < 0.05" = "#2F6DB5", "not significant" = "#BDBDBD")
-
-p_cur <- ggplot(plot_cur, aes(x = FE, y = label, fill = sig)) +
-  geom_col(width = 0.7) +
-  geom_vline(xintercept = 1, linetype = "dashed", 
-             colour = "grey30", linewidth = 0.5) +
-  geom_text(aes(x = 0.05, label = plab), hjust = 0, 
-            size = 3.1, colour = "white",
-            data = ~ subset(.x, FE > 1.6)) +
-  geom_text(aes(label = plab), hjust = -0.05, 
-            size = 3.1, colour = "grey25",
-            data = ~ subset(.x, FE <= 1.6)) +
-  facet_wrap(~ annotation, nrow = 1) +
-  scale_fill_manual(values = cols, name = NULL) +
-  scale_x_continuous(limits = c(0, 3.6), 
-                     breaks = seq(0, 3, 0.5), expand = c(0, 0)) +
-  labs(x = "Fold Enrichment vs. Genome", y = NULL) +
-  theme_minimal(base_size = 12) +
-  theme(
-    axis.text.y          = element_text(face = "bold", size = 12, colour = "black"),
-    axis.text.x          = element_text(size = 10, colour = "grey20"),
-    axis.title.x         = element_text(size = 12, face = "bold", margin = margin(t = 8)),
-    strip.text           = element_text(size = 12, face = "bold"),
-    panel.grid.major.y   = element_blank(),
-    panel.grid.minor     = element_blank(),
-    panel.grid.major.x   = element_line(colour = "grey90", linewidth = 0.4),
-    panel.spacing.x      = unit(1.5, "lines"),
-    legend.position      = "top",
-    legend.justification = "left",
-    legend.text          = element_text(size = 11)
-  )
-
-p_cur
-# ggsave("FigureS_curated_evidence_check.pdf", p_cur, width = 13, height = 4.5, device = cairo_pdf)
-# Not nice, hard to observe anything
-
-# Plot with significance annotation and stacked on top
-stars <- function(p) cut(p, c(-Inf, 0.001, 0.01, 0.05, Inf),
-                         labels = c("***", "**", "*", "ns"), right = FALSE)
-
-plot_cur <- curated_df %>%
-  mutate(
-    label = paste0(tools::toTitleCase(Description), " (", ONTOLOGY, ")"),
-    plab  = paste0(ifelse(p.adjust < 0.001,
-                          formatC(p.adjust, format = "e", digits = 1),
-                          formatC(p.adjust, format = "f", digits = 3)),
-                   " ", stars(p.adjust),
-                   "   (", bound, "/", set_size, ")"),
-    # within each term, dodge puts the FIRST level at the bottom -> list Curated first
-    annotation = factor(annotation, levels = c("Curated evidence only", "All annotations"))
-  )
-
-# term order: most significant (all annotations) on top
-lev <- plot_cur %>%
-  filter(annotation == "Curated evidence only") %>%
-  arrange(p.adjust, desc(FE)) %>%     # FE breaks any ties
-  pull(label)
-plot_cur$label <- factor(plot_cur$label, levels = rev(lev))
-
-ann_cols <- c("All annotations" = "#1F4E89", "Curated evidence only" = "#E08A2C")
-dodge <- position_dodge(width = 0.82)
-
-p_cur <- ggplot(plot_cur, aes(x = FE, y = label, fill = annotation, group = annotation)) +
-  geom_col(width = 0.78, position = dodge) +
-  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey30", linewidth = 0.5) +
-  geom_text(aes(label = plab), position = dodge, hjust = -0.06,
-            size = 3.4, colour = "grey20") +
-  scale_fill_manual(values = ann_cols, name = NULL,
-                    breaks = c("All annotations", "Curated evidence only")) +  # legend order
-  scale_x_continuous(limits = c(0, 3.9), breaks = seq(0, 3, 0.5), expand = c(0, 0)) +
-  scale_y_discrete(labels = scales::label_wrap(37)) +
-  labs(x = "Fold Enrichment vs. Genome", y = NULL,
-       caption = "adj. p: *** < 0.001, ** < 0.01, * < 0.05, ns = not significant; (bound / annotated genes)") +
-  theme_minimal(base_size = 12) +
-  theme(
-    axis.text.y          = element_text(face = "bold", size = 12, colour = "black"),
-    axis.text.x          = element_text(size = 11, colour = "grey20"),
-    axis.title.x         = element_text(size = 12, face = "bold", margin = margin(t = 8)),
-    plot.caption         = element_text(size = 9, colour = "grey35", hjust = 0),
-    panel.grid.major.y   = element_blank(),
-    panel.grid.minor     = element_blank(),
-    panel.grid.major.x   = element_line(colour = "grey90", linewidth = 0.4),
-    legend.position      = "top",
-    legend.justification = "left",
-    legend.text          = element_text(size = 11)
-  )
-
-p_cur
-ggsave("FigureS_curated_evidence_checkv.pdf", p_cur, width = 11, height = 6, device = cairo_pdf)
-
-# ------------------------------------------------------------------------------
-# Plot part 2: All significants
+# Part 3: Plot All significant pathways
 # ------------------------------------------------------------------------------
 curated <- bind_rows(lapply(final_ids, 
                             curated_test,
@@ -365,6 +209,7 @@ curated <- bind_rows(lapply(final_ids,
   mutate(p.adjust = p.adjust(pvalue, method = "BH"), 
          annotation = "Curated evidence only")
 
+# Modify the table for plotting
 full <- as.data.frame(ego_noRP_ALL) %>%
   filter(ID %in% final_ids) %>%
   transmute(ID,
