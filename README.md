@@ -35,8 +35,8 @@ R (≥ 4.3) with Bioconductor:
 install.packages(c("BiocManager", "dplyr", "ggplot2", "msigdbr", "scales"))
 BiocManager::install(c(
   "GenomicRanges", "GenomeInfoDb", "rtracklayer", "Biostrings", "ChIPseeker",
-  "TxDb.Hsapiens.UCSC.hg19.knownGene", "TxDb.Hsapiens.UCSC.hg38.knownGene",
-  "org.Hs.eg.db", "GO.db", "AnnotationDbi", "clusterProfiler", "GOSemSim"
+  "TxDb.Hsapiens.UCSC.hg38.knownGene", "org.Hs.eg.db", "GO.db", 
+  "AnnotationDbi", "clusterProfiler", "GOSemSim"
 ))
 ```
 
@@ -54,10 +54,18 @@ gunzip hg18ToHg38.over.chain.gz
 
 ## Usage
 
-Place both input files in the working directory and run:
+Place both input files in the working directory and run the two following scripts:
 
-```r
-source("lovo_cells_ATF2_chipseq_Analysis.R")
+This is the script that gives the final tables and figure
+
+```{r}
+Lovo_Cells_ATF2_Final_Analysis.R
+```
+
+This script shows the entire thought and iterative process, including exploration and trials to come up with meaningful results
+
+```{r}
+lovo_cells_ATF2_chipseq_Analysis.R"
 ```
 
 ## Pipeline
@@ -84,14 +92,12 @@ Several adhesion GO terms, notably *focal adhesion* and *cadherin binding*, were
 
 | File | Content |
 |---|---|
-| `all_goterms.csv` | Genome-wide GO enrichment, ranked within each ontology |
 | `go_terms_after_removing_ribosomal_proteins.csv` | Genome-wide GO after ribosomal-gene removal |
 | `simplified_go_terms_after_removing_ribosomal_proteins.csv` | Non-redundant significant terms |
 | `curated_evidence_all_included.csv` | All-annotation vs curated-evidence comparison |
-| `keg_pathway_enrichment_strict_genes.csv` | KEGG adhesion pathways |
 | `Main_Figure_All_Significant_GOs.pdf` / `.tiff` | Main figure |
 | `sessionInfo.txt` | R session and package versions |
 
 ## Reference
 
-Yan J, Enge M, Whitington T, *et al.* Transcription factor binding in human cells occurs in dense clusters formed around cohesin anchor sites. *Cell* 2013;154:801–813.
+Yan J, Enge M, Whitington T, *et al.* Transcription factor binding in human cells occurs in dense clusters formed around cohesin anchor sites. Cell 2013;154:801–813.
