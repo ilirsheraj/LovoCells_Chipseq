@@ -1,0 +1,21 @@
+"annotation","ONTOLOGY","ID","Description","bound","set_size","FE","pvalue","p.adjust"
+"All annotations","CC","GO:0005925","focal adhesion",76,362,1.99052263302219,3.07978445619062e-09,1.50524465296317e-07
+"Curated evidence only","CC","GO:0005925","focal adhesion",18,131,1.84809160305343,0.00839969785719578,0.00933299761910642
+"All annotations","BP","GO:0008064","regulation of actin polymerization or depolymerization",28,134,1.93559080863431,0.000445687866655421,0.00875853500713533
+"Curated evidence only","BP","GO:0008064","regulation of actin polymerization or depolymerization",22,109,2.71467889908257,1.48430847475369e-05,3.71077118688422e-05
+"All annotations","BP","GO:0008154","actin polymerization or depolymerization",33,171,1.7876321127362,0.000661371260694336,0.011965570840308
+"Curated evidence only","BP","GO:0008154","actin polymerization or depolymerization",28,145,2.59724137931034,2.72066759935342e-06,9.06889199784474e-06
+"All annotations","BP","GO:0010592","positive regulation of lamellipodium assembly",10,26,3.56276330160711,0.00021858028607175,0.00490428759969648
+"Curated evidence only","BP","GO:0010592","positive regulation of lamellipodium assembly",8,24,4.48333333333333,0.000230286545446316,0.000328980779209023
+"All annotations","CC","GO:0030027","lamellipodium",39,209,1.76921421134521,0.000289382143752099,0.00318727938611467
+"Curated evidence only","CC","GO:0030027","lamellipodium",25,146,2.30308219178082,7.47919861462139e-05,0.000149583972292428
+"All annotations","BP","GO:0030032","lamellipodium assembly",14,60,2.16140973630832,0.00404368076243759,0.0452749246859172
+"Curated evidence only","BP","GO:0030032","lamellipodium assembly",12,58,2.78275862068966,0.000993765131967404,0.00124220641495925
+"All annotations","CC","GO:0031252","cell leading edge",68,438,1.47196302374653,0.000726525575782443,0.00719168354761862
+"Curated evidence only","CC","GO:0031252","cell leading edge",49,303,2.17508250825083,2.27701290801942e-07,1.13850645400971e-06
+"All annotations","MF","GO:0045296","cadherin binding",82,324,2.32897949823987,1.24112893136547e-13,8.2604025543102e-12
+"Curated evidence only","MF","GO:0045296","cadherin binding",8,59,1.82372881355932,0.0695984625899023,0.0695984625899023
+"All annotations","MF","GO:0051015","actin filament binding",48,209,2.11344901135643,3.60205519371325e-07,1.1986839227968e-05
+"Curated evidence only","MF","GO:0051015","actin filament binding",46,192,3.22239583333333,9.09983513298868e-13,9.09983513298868e-12
+"All annotations","BP","GO:0097581","lamellipodium organization",18,78,2.13765798096427,0.00137385947293749,0.0205835603852502
+"Curated evidence only","BP","GO:0097581","lamellipodium organization",16,76,2.83157894736842,0.000124099960746089,0.000206833267910148
