@@ -111,9 +111,7 @@ ego_noRP_ALL <- enrichGO(genes_noRP,
                          maxGSSize = 5000)
 
 # Save it
-write.csv(ego_noRP_ALL, file = "go_terms_after_removing_ribosomal_proteins.csv")
-
-as.data.frame(ego_noRP_ALL) %>% filter(ID %in% go_ids_v2) %>% arrange(p.adjust)
+write.csv(ego_noRP_ALL, file.path(out_dir, "go_terms_after_removing_ribosomal_proteins.csv"))
 
 # Many of these terms have the same genes, so lets simplify them and keep 
 # only terms that pass the p_adjust < 0.05 filter
